@@ -1,0 +1,90 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum RoleType {
+  ADMIN
+  HR
+  EMPLOYEE
+}
+
+enum CorrectionType {
+  MISSED_IN_TIME
+  MISSED_OUT_TIME
+  WRONG_IN_TIME
+  WRONG_OUT_TIME
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  isActive  Boolean  @default(true)
+
+  role RoleType
+
+  attendanceRecords AttendanceRecord[]
+  correctionRequests CorrectionRequest[]
+  auditLogs          AuditLog[]
+}
+
+
+model AttendanceRecord {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  date      String
+  clockIn   DateTime?
+  clockOut  DateTime?
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, date])
+}
+
+model CorrectionRequest {
+  id             Int             @id @default(autoincrement())
+  userId         Int
+  attendanceId   Int?
+
+  requestType    CorrectionType
+  correctedTime  DateTime
+  reason         String
+
+  status         RequestStatus @default(PENDING)
+
+  hrRemarks      String?
+
+  createdAt      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model AttendanceRule {
+  id          Int      @id @default(autoincrement())
+  ruleName    String   @unique
+  officeTime  String   // e.g., "09:00"
+  gracePeriod Int      // in minutes, e.g., 15
+  updatedAt   DateTime @updatedAt
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  action    String
+  userId    Int
+  details   String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
